@@ -424,12 +424,13 @@ function setLimit(maxY){
 let dimRoot=null;
 function refresh3D(){
   layerGroup.clear();grid.clear();
-  if(mode==="all"){root.visible=true;setLimit(1e9);return}
+  const mk=(pred,col,op)=>{const pts=[];for(let i=0;i<=Math.max(W,L);i++){if(!pred(i))continue;if(i<=W)pts.push(i-W/2,0,-L/2,i-W/2,0,L/2);if(i<=L)pts.push(-W/2,0,i-L/2,W/2,0,i-L/2)}const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pts,3));const l=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false}));l.position.y=layer+.004;grid.add(l)};
+  const lines=()=>{if(gridOn){mk(i=>i%5!==0,0xffffff,.3);mk(i=>i%5===0&&i%10!==0,0xffffff,.85);mk(i=>i%10===0,0xf0bf00,1)}else mk(()=>true,0x3a3a42,.35)};
+  if(mode==="all"){root.visible=true;setLimit(1e9);if(gridOn)lines();return}
   root.visible=mode==="upto";
   if(mode==="upto")setLimit(layer-1);
   buildMeshes(layerGroup,y=>y===layer,null);
-  const gh=new THREE.GridHelper(Math.max(W,L),Math.max(W,L),0xf0bf00,0x3a3a42);
-  gh.position.set(W%2?.0:0,layer+.002,0);gh.material.transparent=true;gh.material.opacity=.35;grid.add(gh);
+  lines();
   const edge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(W,1,L)),new THREE.LineBasicMaterial({color:0xf0bf00}));
   edge.position.set(0,layer+.5,0);grid.add(edge);
 }
@@ -480,7 +481,8 @@ function drawPlan(){
   }
   pc.lineWidth=1;
   for(let i=0;i<=Math.max(W,L);i++){
-    pc.strokeStyle=i%10===0?"#f0bf0050":i%5===0?"#ffffff22":"#ffffff0c";
+    pc.lineWidth=gridOn?(i%10===0?2.5:i%5===0?2:1):1;
+    pc.strokeStyle=gridOn?(i%10===0?"#f0bf00":i%5===0?"#ffffffcc":"#ffffff55"):(i%10===0?"#f0bf0050":i%5===0?"#ffffff22":"#ffffff0c");
     if(i<=W){pc.beginPath();pc.moveTo(ox+i*S+.5,oz);pc.lineTo(ox+i*S+.5,oz+L*S);pc.stroke()}
     if(i<=L){pc.beginPath();pc.moveTo(ox,oz+i*S+.5);pc.lineTo(ox+W*S,oz+i*S+.5);pc.stroke()}
   }
