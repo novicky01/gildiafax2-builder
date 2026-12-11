@@ -542,7 +542,6 @@ function fillNow(){
   $("hotbar").innerHTML=Array.from({length:9},(_,i)=>{const r=rows[i];return r?`<div title="${r[0]}"><i style="${bgOf(r[0],r[1][0])}"></i><b>${i+1}</b><em>${r[1][1]}</em></div>`:`<div class="empty"><b>${i+1}</b></div>`}).join("")+(rows.length>9?"":"");
   $("lcount").textContent=tot+" bloków";$("lkinds").textContent=rows.length>9?rows.length+" rodzajów, sloty 10+ w liście":rows.length+" rodzajów";
 }
-$("total").addEventListener("click",e=>{const l=e.target.closest("li[data-n]");if(!l)return;const n=l.dataset.n;if(hidden.has(n))hidden.delete(n);else hidden.add(n);rebuildAll();toast((hidden.has(n)?"Ukryto: ":"Pokazano: ")+n)});
 $("now").addEventListener("click",e=>{const l=e.target.closest("li[data-n]");if(!l)return;selMat=selMat===l.dataset.n?null:l.dataset.n;drawPlan();fillNow()});
 function applyHidden(){
   BV=new Uint8Array(B.length);
@@ -652,7 +651,6 @@ async function open(bytes,name){
   for(const k in matCache)delete matCache[k];
   hidden=new Set();
   let nonAir=0;const cnt=allNames();cnt.forEach(([h,c])=>nonAir+=c);
-  for(const [n,[h,c]] of cnt)if(false&&c>nonAir*.25&&/Obsydian|Netherrack|Kamień|Bruk|Ziemia/.test(n)){hidden.add(n);setTimeout(()=>toast(n+" ukryty jako wypełnienie ("+c.toLocaleString("pl-PL")+" bloków). Kliknij go w liście „Cała budowla”, żeby pokazać."),600)}
   applyHidden();
   loadDone();
   buildMeshes(root,()=>true,null);
