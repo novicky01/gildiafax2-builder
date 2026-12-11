@@ -270,11 +270,25 @@ function texName(b,d){
   return null;
 }
 const TINT={leaves_oak:"#48b518",leaves_spruce:"#619961",leaves_birch:"#80a755",leaves_jungle:"#48b518",grass_top:"#7cbd6b",water_still:"#3f76e4"};
+const CL={silver:"light_gray"};
+const SPEC={stone_slab_side:"smooth_stone_slab_side",sandstone_normal:"sandstone",brick:"bricks",stonebrick:"stone_bricks",nether_brick:"nether_bricks",quartz_block_side:"quartz_block_side",stone_granite:"granite",stone_granite_smooth:"polished_granite",stone_diorite:"diorite",stone_diorite_smooth:"polished_diorite",stone_andesite:"andesite",stone_andesite_smooth:"polished_andesite",grass_top:"grass_block_top",torch_on:"torch",furnace_front_off:"furnace_front",pumpkin_face_on:"carved_pumpkin",redstone_lamp_off:"redstone_lamp",anvil_base:"anvil",quartz_block_chiseled:"chiseled_quartz_block",quartz_block_lines:"quartz_pillar",slime:"slime_block",hardened_clay:"terracotta",ice_packed:"packed_ice",repeater_off:"repeater",red_sandstone_normal:"red_sandstone",piston_side:"piston_side",hopper_outside:"hopper_outside"};
+function modern(t){
+  if(SPEC[t])return SPEC[t];
+  let m;
+  if(m=/^wool_colored_(.+)$/.exec(t))return (CL[m[1]]||m[1])+"_wool";
+  if(m=/^hardened_clay_stained_(.+)$/.exec(t))return (CL[m[1]]||m[1])+"_terracotta";
+  if(m=/^glass_(.+)$/.exec(t))return (CL[m[1]]||m[1])+"_stained_glass";
+  if(m=/^planks_(.+)$/.exec(t))return (m[1]==="big_oak"?"dark_oak":m[1])+"_planks";
+  if(m=/^log_(.+)$/.exec(t))return m[1]+"_log";
+  if(m=/^leaves_(.+)$/.exec(t))return m[1]+"_leaves";
+  return t;
+}
+function ptex(t){return pack.get(t)||pack.get(modern(t))||null}
 let pack=null,gridOn=false;const TXC=new Map(),URLC=new Map();
 function texCanvas(name){
   if(!pack)return null;
   if(TXC.has(name))return TXC.get(name);
-  const r=REP[name],tn=r&&texName(r[0],r[1]),bmp=tn&&pack.get(tn);let c=null;
+  const r=REP[name],tn=r&&texName(r[0],r[1]),bmp=tn&&ptex(tn);let c=null;
   if(bmp){
     const w=bmp.width;c=document.createElement("canvas");c.width=c.height=w;const g=c.getContext("2d");
     g.drawImage(bmp,0,0,w,w,0,0,w,w);
@@ -330,7 +344,7 @@ async function readZip(ab){
     if(dv.getUint32(p,true)!==0x02014b50)break;
     const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
     const nm=new TextDecoder().decode(u.subarray(p+46,p+46+nl));p+=46+nl+el+cl;
-    const m=/(?:^|\/)textures\/blocks\/([^\/]+)\.png$/.exec(nm);if(!m)continue;
+    const m=/(?:^|\/)textures\/blocks?\/([^\/]+)\.png$/.exec(nm);if(!m)continue;
     const ds=off+30+dv.getUint16(off+26,true)+dv.getUint16(off+28,true);let data=u.subarray(ds,ds+csz);
     if(meth===8)data=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
     out.set(m[1],data);
@@ -638,7 +652,7 @@ async function open(bytes,name){
   for(const k in matCache)delete matCache[k];
   hidden=new Set();
   let nonAir=0;const cnt=allNames();cnt.forEach(([h,c])=>nonAir+=c);
-  for(const [n,[h,c]] of cnt)if(c>nonAir*.25&&/Obsydian|Netherrack|Kamień|Bruk|Ziemia/.test(n)){hidden.add(n);setTimeout(()=>toast(n+" ukryty jako wypełnienie ("+c.toLocaleString("pl-PL")+" bloków). Kliknij go w liście „Cała budowla”, żeby pokazać."),600)}
+  for(const [n,[h,c]] of cnt)if(false&&c>nonAir*.25&&/Obsydian|Netherrack|Kamień|Bruk|Ziemia/.test(n)){hidden.add(n);setTimeout(()=>toast(n+" ukryty jako wypełnienie ("+c.toLocaleString("pl-PL")+" bloków). Kliknij go w liście „Cała budowla”, żeby pokazać."),600)}
   applyHidden();
   loadDone();
   buildMeshes(root,()=>true,null);
