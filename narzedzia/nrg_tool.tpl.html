@@ -120,6 +120,7 @@ li.sel .slot{background:var(--ac);color:var(--ink);border-color:var(--ac)}
 .tip b{color:var(--ac);font:600 15px 'JetBrains Mono',monospace}.tip .m{font:500 12px 'JetBrains Mono',monospace;color:var(--soft)}.tip .nm{font-weight:600}
 #schems{flex:none}
 @media(max-width:1200px){header .chips{display:none}}
+@media(max-width:1000px){.app{grid-template-rows:auto auto;grid-template-columns:minmax(0,1fr)}header{flex-wrap:wrap;padding:10px 16px;min-width:0}main{min-width:0}aside{min-width:0}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -450,7 +451,7 @@ function fitView(v){
   const r=Math.max(W,H,L);
   const t=new THREE.Vector3(0,H*.45,0);controls.target.copy(t);
   const d=r*1.35;
-  const pos={front:[0,H*.55,d],back:[0,H*.55,-d],side:[d,H*.55,0],top:[0.01,H+d*.9,0.01],iso:[d*.62,H*.75,d*.75]}[v||"iso"];
+  const pos={front:[0,H*.55,d],back:[0,H*.55,-d],side:[d,H*.55,0],top:[0,H+d*(H<=2?1.6:.9),0.01],iso:[d*.62,H*.75,d*.75]}[v||"iso"];
   camera.position.set(...pos);camera.lookAt(t);controls.update();
 }
 
@@ -709,7 +710,7 @@ async function open(bytes,name){
   loadDone();
   buildMeshes(root,()=>true,null);
   if(!countLayer(layer).length){for(let i=0;i<H;i++)if(countLayer(i).length){layer=i;break}}
-  fillTotal();setMode("all");setLayer(layer);fitView("iso");
+  fillTotal();setMode("all");setLayer(layer);fitView(H<=2?"top":"iso");
 }
 $("open").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{layer=0;await open(new Uint8Array(await f.arrayBuffer()),f.name.replace(/\.schematic$/i,""));toast("Wczytano "+f.name)}catch(err){toast(err.message)}};
 $("dl").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([raw]));a.download=fileName+".schematic";a.click()};
