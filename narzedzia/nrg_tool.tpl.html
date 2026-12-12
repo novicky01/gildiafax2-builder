@@ -116,6 +116,10 @@ li.sel .slot{background:var(--ac);color:var(--ink);border-color:var(--ac)}
 #gridbtn.on,#texbtn.on{background:var(--ac);color:var(--ink);border-color:var(--ac)}
 .bigplan #gridbtn{display:none}
 .sw{background-size:cover;image-rendering:pixelated}
+.tip{position:fixed;z-index:30;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.5;box-shadow:0 8px 24px #0009;display:none;white-space:nowrap}
+.tip b{color:var(--ac);font:600 15px 'JetBrains Mono',monospace}.tip .m{font:500 12px 'JetBrains Mono',monospace;color:var(--soft)}.tip .nm{font-weight:600}
+#schems{flex:none}
+@media(max-width:1200px){header .chips{display:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -123,6 +127,7 @@ li.sel .slot{background:var(--ac);color:var(--ink);border-color:var(--ac)}
 <div class="app">
 <header>
 <div class="logo"><i>NRG</i>Builder <span id="fname">__NAME__</span></div>
+<div class="seg" id="schems"></div>
 <div class="chips"><div class="chip">Rozmiar <b id="dims" class="mono">-</b></div><div class="chip">Bloki <b id="cnt" class="mono">-</b></div><div class="chip">Zbudowane <b id="donec" class="mono">0%</b></div></div>
 <div class="sp"></div>
 <label class="btn" id="texbtn" title="Wybierz plik gry (np. 1.8.8.jar z .minecraft\\versions\\1.8.8) albo resource pack .zip">Tekstury z gry<input type="file" id="texfile" accept=".jar,.zip"></label>
@@ -172,7 +177,8 @@ li.sel .slot{background:var(--ac);color:var(--ink);border-color:var(--ac)}
 </main>
 </div>
 <div class="toast" id="toast"></div>
-<script>window.START="__FILE__";window.SCHEM_URL="__URL__";window.INFO=__INFO__;</script>
+<div class="tip" id="btip"></div>
+<script>window.START="__FILE__";window.SCHEM_URL="__URL__";window.SCHEMS=__SCHEMS__;window.INFO=__INFO__;</script>
 <script type="module">
 import * as THREE from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
@@ -184,6 +190,11 @@ const POSTS=new Set([85,101,102,113,139,160,188,189,190,191,192]);
 const GLASS=new Set([20,95,102,160,79,165]);
 const GLOW={89:1,169:1,124:1,50:1,91:1,138:1,10:1,11:1};
 const SKIP=new Set([0]);
+const curS=window.SCHEMS.find(s=>s[0]===new URLSearchParams(location.search).get("s"))||window.SCHEMS[0];
+if(curS){$("fname").textContent=curS[0];window.SCHEM_URL=curS[1];window.START=""}
+$("schems").innerHTML=window.SCHEMS.map(s=>`<button class="${s===curS?"on":""}" data-s="${s[0]}">${s[0]}</button>`).join("");
+$("schems").onclick=e=>{const b=e.target.closest("button[data-s]");if(b&&b.dataset.s!==curS[0])location.search="?s="+encodeURIComponent(b.dataset.s)};
+if(!curS)$("schems").remove();
 let W=0,H=0,L=0,B,BV,D,raw,hidden=new Set(),fileName=$("fname").textContent;
 let layer=0,mode="all",selMat=null,done=new Set();
 
@@ -270,11 +281,25 @@ function texName(b,d){
   return null;
 }
 const TINT={leaves_oak:"#48b518",leaves_spruce:"#619961",leaves_birch:"#80a755",leaves_jungle:"#48b518",grass_top:"#7cbd6b",water_still:"#3f76e4"};
+const CL={silver:"light_gray"};
+const SPEC={stone_slab_side:"smooth_stone_slab_side",sandstone_normal:"sandstone",brick:"bricks",stonebrick:"stone_bricks",nether_brick:"nether_bricks",quartz_block_side:"quartz_block_side",stone_granite:"granite",stone_granite_smooth:"polished_granite",stone_diorite:"diorite",stone_diorite_smooth:"polished_diorite",stone_andesite:"andesite",stone_andesite_smooth:"polished_andesite",grass_top:"grass_block_top",torch_on:"torch",furnace_front_off:"furnace_front",pumpkin_face_on:"carved_pumpkin",redstone_lamp_off:"redstone_lamp",anvil_base:"anvil",quartz_block_chiseled:"chiseled_quartz_block",quartz_block_lines:"quartz_pillar",slime:"slime_block",hardened_clay:"terracotta",ice_packed:"packed_ice",repeater_off:"repeater",red_sandstone_normal:"red_sandstone",piston_side:"piston_side",hopper_outside:"hopper_outside"};
+function modern(t){
+  if(SPEC[t])return SPEC[t];
+  let m;
+  if(m=/^wool_colored_(.+)$/.exec(t))return (CL[m[1]]||m[1])+"_wool";
+  if(m=/^hardened_clay_stained_(.+)$/.exec(t))return (CL[m[1]]||m[1])+"_terracotta";
+  if(m=/^glass_(.+)$/.exec(t))return (CL[m[1]]||m[1])+"_stained_glass";
+  if(m=/^planks_(.+)$/.exec(t))return (m[1]==="big_oak"?"dark_oak":m[1])+"_planks";
+  if(m=/^log_(.+)$/.exec(t))return m[1]+"_log";
+  if(m=/^leaves_(.+)$/.exec(t))return m[1]+"_leaves";
+  return t;
+}
+function ptex(t){return pack.get(t)||pack.get(modern(t))||null}
 let pack=null,gridOn=false;const TXC=new Map(),URLC=new Map();
 function texCanvas(name){
   if(!pack)return null;
   if(TXC.has(name))return TXC.get(name);
-  const r=REP[name],tn=r&&texName(r[0],r[1]),bmp=tn&&pack.get(tn);let c=null;
+  const r=REP[name],tn=r&&texName(r[0],r[1]),bmp=tn&&ptex(tn);let c=null;
   if(bmp){
     const w=bmp.width;c=document.createElement("canvas");c.width=c.height=w;const g=c.getContext("2d");
     g.drawImage(bmp,0,0,w,w,0,0,w,w);
@@ -330,7 +355,7 @@ async function readZip(ab){
     if(dv.getUint32(p,true)!==0x02014b50)break;
     const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
     const nm=new TextDecoder().decode(u.subarray(p+46,p+46+nl));p+=46+nl+el+cl;
-    const m=/(?:^|\/)textures\/blocks\/([^\/]+)\.png$/.exec(nm);if(!m)continue;
+    const m=/(?:^|\/)textures\/blocks?\/([^\/]+)\.png$/.exec(nm);if(!m)continue;
     const ds=off+30+dv.getUint16(off+26,true)+dv.getUint16(off+28,true);let data=u.subarray(ds,ds+csz);
     if(meth===8)data=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
     out.set(m[1],data);
@@ -410,12 +435,13 @@ function setLimit(maxY){
 let dimRoot=null;
 function refresh3D(){
   layerGroup.clear();grid.clear();
-  if(mode==="all"){root.visible=true;setLimit(1e9);return}
+  const mk=(pred,col,op)=>{const pts=[];for(let i=0;i<=Math.max(W,L);i++){if(!pred(i))continue;if(i<=W)pts.push(i-W/2,0,-L/2,i-W/2,0,L/2);if(i<=L)pts.push(-W/2,0,i-L/2,W/2,0,i-L/2)}const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pts,3));const l=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false}));l.position.y=layer+.004;grid.add(l)};
+  const lines=()=>{if(gridOn){mk(i=>i%5!==0,0xffffff,.3);mk(i=>i%5===0&&i%10!==0,0xffffff,.85);mk(i=>i%10===0,0xf0bf00,1)}else mk(()=>true,0x3a3a42,.35)};
+  if(mode==="all"){root.visible=true;setLimit(1e9);if(gridOn)lines();return}
   root.visible=mode==="upto";
   if(mode==="upto")setLimit(layer-1);
   buildMeshes(layerGroup,y=>y===layer,null);
-  const gh=new THREE.GridHelper(Math.max(W,L),Math.max(W,L),0xf0bf00,0x3a3a42);
-  gh.position.set(W%2?.0:0,layer+.002,0);gh.material.transparent=true;gh.material.opacity=.35;grid.add(gh);
+  lines();
   const edge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(W,1,L)),new THREE.LineBasicMaterial({color:0xf0bf00}));
   edge.position.set(0,layer+.5,0);grid.add(edge);
 }
@@ -466,7 +492,8 @@ function drawPlan(){
   }
   pc.lineWidth=1;
   for(let i=0;i<=Math.max(W,L);i++){
-    pc.strokeStyle=i%10===0?"#f0bf0050":i%5===0?"#ffffff22":"#ffffff0c";
+    pc.lineWidth=gridOn?(i%10===0?2.5:i%5===0?2:1):1;
+    pc.strokeStyle=gridOn?(i%10===0?"#f0bf00":i%5===0?"#ffffffcc":"#ffffff55"):(i%10===0?"#f0bf0050":i%5===0?"#ffffff22":"#ffffff0c");
     if(i<=W){pc.beginPath();pc.moveTo(ox+i*S+.5,oz);pc.lineTo(ox+i*S+.5,oz+L*S);pc.stroke()}
     if(i<=L){pc.beginPath();pc.moveTo(ox,oz+i*S+.5);pc.lineTo(ox+W*S,oz+i*S+.5);pc.stroke()}
   }
@@ -528,7 +555,6 @@ function fillNow(){
   $("hotbar").innerHTML=Array.from({length:9},(_,i)=>{const r=rows[i];return r?`<div title="${r[0]}"><i style="${bgOf(r[0],r[1][0])}"></i><b>${i+1}</b><em>${r[1][1]}</em></div>`:`<div class="empty"><b>${i+1}</b></div>`}).join("")+(rows.length>9?"":"");
   $("lcount").textContent=tot+" bloków";$("lkinds").textContent=rows.length>9?rows.length+" rodzajów, sloty 10+ w liście":rows.length+" rodzajów";
 }
-$("total").addEventListener("click",e=>{const l=e.target.closest("li[data-n]");if(!l)return;const n=l.dataset.n;if(hidden.has(n))hidden.delete(n);else hidden.add(n);rebuildAll();toast((hidden.has(n)?"Ukryto: ":"Pokazano: ")+n)});
 $("now").addEventListener("click",e=>{const l=e.target.closest("li[data-n]");if(!l)return;selMat=selMat===l.dataset.n?null:l.dataset.n;drawPlan();fillNow()});
 function applyHidden(){
   BV=new Uint8Array(B.length);
@@ -572,6 +598,47 @@ function setMode(m){mode=m;document.querySelectorAll("#mode button").forEach(b=>
 document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 document.querySelectorAll("#views button").forEach(b=>b.onclick=()=>{if(flying)stopFly();fitView(b.dataset.v)});
 
+
+const hoverBox=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.02,1.02,1.02)),new THREE.LineBasicMaterial({color:0xf0bf00,depthTest:false}));
+hoverBox.visible=false;hoverBox.renderOrder=10;scene.add(hoverBox);
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+function visY(y){return mode==="all"||(mode==="upto"?y<=layer:y===layer)}
+function pickBlock(cx,cy){
+  const r=view.getBoundingClientRect();
+  ndc.set((cx-r.left)/r.width*2-1,-((cy-r.top)/r.height*2-1));ray.setFromCamera(ndc,camera);
+  const o=[ray.ray.origin.x+W/2,ray.ray.origin.y,ray.ray.origin.z+L/2],d=[ray.ray.direction.x,ray.ray.direction.y,ray.ray.direction.z],N=[W,H,L];
+  let t0=0,t1=1e9;
+  for(let i=0;i<3;i++){
+    if(Math.abs(d[i])<1e-9){if(o[i]<0||o[i]>N[i])return null;continue}
+    let a=(0-o[i])/d[i],b=(N[i]-o[i])/d[i];if(a>b){const q=a;a=b;b=q}
+    t0=Math.max(t0,a);t1=Math.min(t1,b);
+  }
+  if(t0>t1)return null;
+  const p=o.map((v,i)=>v+d[i]*(t0+1e-4)),c=p.map(Math.floor),st=d.map(v=>v>0?1:-1);
+  const tD=d.map(v=>Math.abs(v)<1e-9?1e9:Math.abs(1/v)),tM=d.map((v,i)=>Math.abs(d[i])<1e-9?1e9:((st[i]>0?c[i]+1-p[i]:p[i]-c[i])*tD[i]));
+  for(let n=0;n<W+H+L+4;n++){
+    if(c[0]<0||c[1]<0||c[2]<0||c[0]>=W||c[1]>=H||c[2]>=L)return null;
+    if(visY(c[1])&&at(c[0],c[1],c[2]))return c;
+    const k=tM[0]<tM[1]?(tM[0]<tM[2]?0:2):(tM[1]<tM[2]?1:2);
+    c[k]+=st[k];tM[k]+=tD[k];
+  }
+  return null;
+}
+let tipT=0;
+function hideTip(){$("btip").style.display="none";hoverBox.visible=false}
+view.addEventListener("pointermove",e=>{
+  if(flying||!B||e.buttons){hideTip();return}
+  const now=performance.now();if(now-tipT<25)return;tipT=now;
+  const c=pickBlock(e.clientX,e.clientY);
+  if(!c){hideTip();return}
+  const [x,y,z]=c,b=at(x,y,z),[name]=info(b,dat(x,y,z));
+  hoverBox.position.set(x+.5-W/2,y+.5,z+.5-L/2);hoverBox.visible=true;
+  const t=$("btip");t.innerHTML=`<div class="nm">${name}</div><div>Y od dołu <b>${y+1}</b> <span class="m">/ ${H}</span></div><div class="m">X ${x+1} · Z ${z+1}</div>`;
+  t.style.display="block";
+  const w=t.offsetWidth,h=t.offsetHeight;t.style.left=Math.min(e.clientX+16,innerWidth-w-8)+"px";t.style.top=Math.min(e.clientY+16,innerHeight-h-8)+"px";
+});
+view.addEventListener("pointerleave",hideTip);
+view.addEventListener("pointerdown",hideTip);
 let flying=false,locked=false,drag=false,yaw=0,pitch=0,speed=12;const keys={};
 const HINT_ORBIT="Myszka: obrót, kółko: zoom, prawy przycisk: przesuwanie. <kbd>F</kbd> lot kamerą, <kbd>P</kbd> duży plan, <kbd>R</kbd> rzędy (<kbd>←</kbd><kbd>→</kbd>), <kbd>↑</kbd><kbd>↓</kbd> warstwy.";
 function setFly(on){
@@ -638,7 +705,6 @@ async function open(bytes,name){
   for(const k in matCache)delete matCache[k];
   hidden=new Set();
   let nonAir=0;const cnt=allNames();cnt.forEach(([h,c])=>nonAir+=c);
-  for(const [n,[h,c]] of cnt)if(c>nonAir*.25&&/Obsydian|Netherrack|Kamień|Bruk|Ziemia/.test(n)){hidden.add(n);setTimeout(()=>toast(n+" ukryty jako wypełnienie ("+c.toLocaleString("pl-PL")+" bloków). Kliknij go w liście „Cała budowla”, żeby pokazać."),600)}
   applyHidden();
   loadDone();
   buildMeshes(root,()=>true,null);

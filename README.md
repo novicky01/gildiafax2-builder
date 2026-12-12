@@ -16,8 +16,8 @@ Strona: https://novicky01.github.io/gildiafax2-builder/
 
 - **Podmiana budowli:** wgraj na GitHubie nowy plik `.schematic` (stary format 1.8) pod nazwą `gildiafax2.schematic`
   (Add file → Upload files → Commit). Strona sama się odświeży po 1–2 minutach.
-- **Inna nazwa pliku:** w `index.html` zmień `window.SCHEM_URL="gildiafax2.schematic"` i tytuł `NRG Builder`.
+- **Przełącznik budowli:** lista jest w `index.html` w `window.SCHEMS` (nazwa i plik). Przełącza się ją przyciskami u góry strony.
 - **Nazwy i kolory bloków:** w `index.html` jest tabela `window.INFO` (id:data → nazwa po polsku i kolor).
 - **Cała strona (wygląd, funkcje):** kod jest w `index.html`, a szablon w `narzedzia/nrg_tool.tpl.html`.
-  Przebudowa z szablonu: `python narzedzia/zbuduj.py gildiafax2.schematic index.html gildiafax2 gildiafax2.schematic`.
+  Przebudowa z szablonu: `python narzedzia/zbuduj.py gildiafax2.schematic index.html gildiafax2 gildiafax2.schematic calagildiafax.schematic`.
 - Wszystkie bloki są domyślnie widoczne.
